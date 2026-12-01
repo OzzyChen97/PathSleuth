@@ -1,0 +1,118 @@
+# PathSleuth
+
+PathSleuth trains an eight-slot visual interface for whole-slide pathology question answering. Its analysis tools trace how tissue patches, visual slots and reader layers contribute to an answer.
+
+## Setup
+
+Use Python 3.10 and a CUDA-enabled PyTorch installation. Install the packages pinned in `requirements.txt` in a compatible CUDA environment. Run the commands below from the repository root. Datasets, features and pretrained weights are supplied locally.
+
+## Inputs
+
+Place the local Qwen2.5-7B-Instruct model and tokenizer in
+inputs/models/Qwen2.5-7B-Instruct. Each slide requires an N by 512 CONCH v1
+feature array in inputs/feats/TCGA/<slide_id>.npy. The filename stem must
+match the Slide column in the benchmark CSV. Stage 1 reads the SlideInstruct
+caption JSON. Stage 2 reads the 130,837-example instruction JSON and the
+per-slide attribute labels. The two config files list the expected paths.
+Each training example contains an image path and a conversation. The locator
+uses one row of tissue probabilities per feature row, in the same order.
+Use precomputed maps in inputs/tissue/TCGA_v2 or run
+```bash
+python research/analysis/tissue_maps_v2.py with the CONCH Python package,
+```
+the local CONCH weights in inputs/models/CONCH/pytorch_model.bin and the
+per-project manifest files in inputs/feats. Provide the tissue calibration at inputs/tissue/calib_v2.json with a bias vector in the same class order as the tissue maps.
+
+## Training
+
+Place the tumour-type pretrained slot encoder at inputs/stage0/best_model.pth.
+The classification training entry point is research/train_moe_cls.py. Provide its project-to-class index mapping in inputs/TCGA_priority/label_map.json.
+Training requires
+the features, reader weights, training examples and attribute labels.
+The following commands use four distributed workers and the configured global batch sizes.
+
+```bash
+python train_stage.py 1 --check
+python train_stage.py 2 --check
+python train_stage.py 1
+python train_stage.py 2
+```
+
+Stage 2 starts from runs/stage1/final. Evaluate its final output after two epochs.
+
+## Evaluation
+
+Place the VQA CSV in inputs/SlideChat and the Evidence CSV in inputs/bench.
+Run each command on one line.
+
+```bash
+python research/eval_bench.py --ckpt runs/stage2/final --num_slots 8 --bench inputs/SlideChat/SlideBench-VQA-TCGA.csv --modes real --circular
+python research/eval_bench.py --ckpt runs/stage2/final --num_slots 8 --bench inputs/bench/SlideBench-Evidence-TCGA.csv --modes real
+python research/analysis/table1.py --vqa runs/stage2/final/eval_SlideBench-VQA-TCGA_records.json --evidence runs/stage2/final/eval_SlideBench-Evidence-TCGA_records.json
+```
+
+Provide VR question indices in inputs/vr_questions.json as an array of integer row indices. These indices refer to the original row order of the TCGA
+VQA CSV. The scoring script reports both denominators and percentages.
+Both-correct uses predictions for the original questions of paired patients.
+
+## Visual attribution
+
+```bash
+python research/analysis/evidence_trace.py --ckpt runs/stage2/final --num_slots 8 --out runs/trace
+```
+
+This writes the captured representations, counterfactual slot replacements and
+probe results. Patch deletion and attention by layer and head use slide geometry.
+For each indexed slide, put index.json under inputs/geometry/<case>/.
+Its fields are slide_id, case_id, index_path, feature_path, coordinate_path,
+index_sha256 and source_sha256. The last field maps the feature and coordinate
+paths to their SHA-256 values. The index NPZ holds feature_index, valid and
+grid_xy arrays. Grid coordinates must match the feature rows. The default
+capture uses the breast-subtype questions for the indexed slides. For the
+comparison, put the matched TC-SSA-8 checkpoint at runs/baseline/final.
+Each checkpoint's parent directory must contain its training args.json.
+
+```bash
+python research/analysis/patch_attribution.py --out runs/patch_attribution --prepare
+python research/analysis/patch_attribution.py --out runs/patch_attribution --model ours
+python research/analysis/attention_capture.py --out runs/attention --prepare --patch-source runs/patch_attribution
+python research/analysis/attention_capture.py --out runs/attention --model ours
+```
+
+Use --model tc8 for the corresponding control. The single-layer sweep uses
+the display cases specified in the prepared protocol.
+
+## CPU checks
+
+```bash
+python -m unittest discover -s research/tests -v
+```
+
+## Joint slot deletion and restoration
+
+First run evidence_trace.py for the two checkpoints with --num_slots 8.
+Write the PathSleuth trace to runs/trace/pathsleuth and the TC-SSA-8 trace
+to runs/trace/evp_tcssa_k8. Run the commands below in order.
+
+```bash
+python research/interventions/cohort.py
+python research/interventions/full_pairs.py
+```
+
+For each model (ps8 and tc8), run the following three commands with its name.
+
+```bash
+python research/interventions/cache_prefix.py ps8
+python research/interventions/probes.py ps8
+python research/interventions/score.py ps8
+```
+
+Then run python research/interventions/curves.py to aggregate the paired
+deletion and restoration curves with source-patient bootstrap intervals.
+
+## Patient weighting and attribute-specific restoration
+
+Run python research/analysis/sensitivity.py with --bench pointing to the
+Evidence CSV and --model to the final PathSleuth Evidence records. For the figure, use attribute_curves.csv
+from research/interventions/curves.py. Select restoration at m=3 and subtract
+the random mean from the highest-ranked mean for each model and attribute.
