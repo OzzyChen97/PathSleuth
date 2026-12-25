@@ -25,12 +25,16 @@ per-project manifest files in inputs/feats. Provide the tissue calibration at in
 
 ## SlideChat data versions
 
-SlideChat has two public data/model generations. Keep them distinct when reproducing PathSleuth or comparing results:
+The upstream [SlideChat release notes](https://github.com/uni-medical/SlideChat#release) distinguish two public TCGA VQA evaluation releases:
 
-- **Original CVPR 2025 release:** the initial SlideBench-VQA-TCGA version covers 10 cancer types and 1,494 slides. Its reported overall SlideChat accuracy is 75.23%.
-- **Expanded Nature Cancer release:** the later release covers 31 cancer types and 3,176 slides, with updated expert-reviewed benchmarks. Its results are not interchangeable with the original release.
+- **Legacy public release:** 1,494 VQA samples ([pre-deletion CSV revision](https://huggingface.co/datasets/General-Medical-AI/SlideChat/blob/00891479db0a386168d46215cf7472bc8353c9c5/SlideBench-VQA-TCGA.csv)).
+- **Expanded public release:** 3,176 VQA samples ([renamed CSV revision](https://huggingface.co/datasets/General-Medical-AI/SlideChat/blob/5980bfdb1929fcfd3e7da7f1fff5223ce9013c52/SlideBench-VQA-TCGA.csv)).
 
-This repository's **130,837-example instruction JSON** is the PathSleuth training mixture (caption data plus selected SlideChat/TCGA-report instructions). Do not silently replace it with the expanded SlideChat release: record the exact dataset version, benchmark CSV, checkpoint, and patient/slide manifest together for every run. The public dataset hub is [General-Medical-AI/SlideChat](https://huggingface.co/datasets/General-Medical-AI/SlideChat); see the [original CVPR 2025 paper](https://openaccess.thecvf.com/content/CVPR2025/papers/Chen_SlideChat_A_Large_Vision-Language_Assistant_for_Whole-Slide_Pathology_Image_Understanding_CVPR_2025_paper.pdf) and the [expanded Nature Cancer paper](https://www.nature.com/articles/s43018-026-01220-4) for the two release lines.
+These counts refer to public evaluation samples, not necessarily unique slides or the full evaluation sets in the respective papers. Upstream [deleted the legacy CSV](https://huggingface.co/datasets/General-Medical-AI/SlideChat/commit/60385833bb33b106c218720469722691da008edb) and then [renamed the expanded `-plus.csv` to `SlideBench-VQA-TCGA.csv`](https://huggingface.co/datasets/General-Medical-AI/SlideChat/commit/5980bfdb1929fcfd3e7da7f1fff5223ce9013c52). **Downloading that filename from upstream main can silently select the expanded benchmark.**
+
+For a reproduction, pin the CSV revision and verify its SHA-256 and row order against the experiment archive before using `inputs/vr_questions.json`. The historical revision above is a candidate for the legacy public data; a byte-for-byte match to the original experiment file has not been verified here. Regenerate question selections for expanded data instead of reusing legacy row indices. Record benchmark revision, checksum, checkpoint, and patient/slide manifest together for every run.
+
+Keep the Stage 1 caption JSON separate from PathSleuth's **130,837-example Stage 2 instruction JSON**; the latter is a project-specific mixture, not interchangeable with either public benchmark release. See the [original CVPR 2025 paper](https://openaccess.thecvf.com/content/CVPR2025/papers/Chen_SlideChat_A_Large_Vision-Language_Assistant_for_Whole-Slide_Pathology_Image_Understanding_CVPR_2025_paper.pdf) and the [expanded Nature Cancer paper](https://www.nature.com/articles/s43018-026-01220-4).
 
 ## Related open-source baseline
 
