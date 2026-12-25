@@ -32,6 +32,14 @@ SlideChat has two public data/model generations. Keep them distinct when reprodu
 
 This repository's **130,837-example instruction JSON** is the PathSleuth training mixture (caption data plus selected SlideChat/TCGA-report instructions). Do not silently replace it with the expanded SlideChat release: record the exact dataset version, benchmark CSV, checkpoint, and patient/slide manifest together for every run. The public dataset hub is [General-Medical-AI/SlideChat](https://huggingface.co/datasets/General-Medical-AI/SlideChat); see the [original CVPR 2025 paper](https://openaccess.thecvf.com/content/CVPR2025/html/Chen_SlideChat_A_Large_Vision-Language_Assistant_for_Whole-Slide_Pathology_Understanding_CVPR_2025_paper.html) and the [expanded Nature Cancer paper](https://www.nature.com/articles/s43018-026-01220-4) for the two release lines.
 
+## Related open-source baseline
+
+PathSleuth uses a matched **TC-SSA-8** checkpoint as an open-source compression baseline. TC-SSA studies token compression through Semantic Slot Aggregation; PathSleuth adds visual-evidence tracing and paired, counterfactual evaluation. Keep the checkpoint, SlideChat data generation, benchmark CSV and patient/slide manifest aligned when comparing the two projects.
+
+- [TC-SSA code](https://github.com/OzzyChen97/TC-SSA)
+- [PathSleuth paper](https://arxiv.org/pdf/2611.39487v1)
+- [PathSleuth project note](https://orangeblog.top/posts/pathsleuth/)
+
 ## Training
 
 Place the tumour-type pretrained slot encoder at inputs/stage0/best_model.pth.
