@@ -32,7 +32,7 @@ The upstream [SlideChat release notes](https://github.com/uni-medical/SlideChat#
 
 These counts refer to public evaluation samples, not necessarily unique slides or the full evaluation sets in the respective papers. Upstream [deleted the legacy CSV](https://huggingface.co/datasets/General-Medical-AI/SlideChat/commit/60385833bb33b106c218720469722691da008edb) and then [renamed the expanded `-plus.csv` to `SlideBench-VQA-TCGA.csv`](https://huggingface.co/datasets/General-Medical-AI/SlideChat/commit/5980bfdb1929fcfd3e7da7f1fff5223ce9013c52). **Downloading that filename from upstream main can silently select the expanded benchmark.**
 
-For a reproduction, pin the CSV revision and verify its SHA-256 and row order against the experiment archive before using `inputs/vr_questions.json`. The historical revision above is a candidate for the legacy public data; a byte-for-byte match to the original experiment file has not been verified here. Regenerate question selections for expanded data instead of reusing legacy row indices. Record benchmark revision, checksum, checkpoint, and patient/slide manifest together for every run.
+**For PathSleuth v1, SlideBench-VR is derived from the expanded public release (3,176 questions across 31 cancer types), as described in [Section 3.1 and Appendix A.1](https://arxiv.org/html/2611.39487v1#A1.SS1).** Use the [expanded CSV revision cited in the paper](https://huggingface.co/datasets/General-Medical-AI/SlideChat/blob/aa1aa40b78564b094e3c3305918ec7f7fc1ba5af/SlideBench-VQA-TCGA.csv). The 1,178-question subset uses row indices into the evaluation CSV's archived order. Do not reuse those indices with the legacy 1,494-question CSV or a reordered CSV; verify the CSV checksum and row order against the experiment archive before using `inputs/vr_questions.json`. The exact archived CSV checksum has not been verified here. Record the benchmark revision, checksum, checkpoint, and patient/slide manifest together for every run.
 
 Keep the Stage 1 caption JSON separate from PathSleuth's **130,837-example Stage 2 instruction JSON**; the latter is a project-specific mixture, not interchangeable with either public benchmark release. See the [original CVPR 2025 paper](https://openaccess.thecvf.com/content/CVPR2025/papers/Chen_SlideChat_A_Large_Vision-Language_Assistant_for_Whole-Slide_Pathology_Image_Understanding_CVPR_2025_paper.pdf) and the [expanded Nature Cancer paper](https://www.nature.com/articles/s43018-026-01220-4).
 
@@ -63,7 +63,7 @@ Stage 2 starts from runs/stage1/final. Evaluate its final output after two epoch
 
 ## Evaluation
 
-Place the VQA CSV in inputs/SlideChat and the Evidence CSV in inputs/bench.
+Place the paper-linked expanded VQA CSV (3,176 questions; see the version notes above) in inputs/SlideChat and the Evidence CSV in inputs/bench.
 Run each command on one line.
 
 ```bash
@@ -72,8 +72,8 @@ python research/eval_bench.py --ckpt runs/stage2/final --num_slots 8 --bench inp
 python research/analysis/table1.py --vqa runs/stage2/final/eval_SlideBench-VQA-TCGA_records.json --evidence runs/stage2/final/eval_SlideBench-Evidence-TCGA_records.json
 ```
 
-Provide VR question indices in inputs/vr_questions.json as an array of integer row indices. These indices refer to the original row order of the TCGA
-VQA CSV. The scoring script reports both denominators and percentages.
+Provide VR question indices in inputs/vr_questions.json as an array of integer row indices. These indices refer to the archived row order of the expanded TCGA
+VQA CSV used for PathSleuth v1, not the legacy release. The scoring script reports both denominators and percentages.
 Both-correct uses predictions for the original questions of paired patients.
 
 ## Visual attribution
